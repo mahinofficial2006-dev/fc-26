@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FC26 League Table</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@400;600;700&family=Inter:wght@400;500;600;700;800&display=swap');
+
+:root{
+  --pitch:#0B2818;
+  --pitch-dark:#071C10;
+  --pitch-line:#164028;
+  --chalk:#F2F5EC;
+  --chalk-dim:#B9C7BC;
+  --gold:#F5C518;
+  --gold-dim:#8A7418;
+  --steel:#8FA396;
+  --red:#E0483E;
+  --card:#0F3320;
+  --card-border:#1E4A2E;
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(245,197,24,0.06), transparent 60%),
+    repeating-linear-gradient(0deg, var(--pitch) 0px, var(--pitch) 38px, var(--pitch-line) 38px, var(--pitch) 40px),
+    var(--pitch);
+  color:var(--chalk);
+  font-family:'Inter',sans-serif;
+  min-height:100vh;
+  padding:0 0 60px 0;
+}
+
+.wrap{max-width:980px;margin:0 auto;padding:0 20px;}
+
+/* ---- Header / matchday strip (signature element) ---- */
+header{
+  padding:36px 0 18px 0;
+  border-bottom:2px solid var(--card-border);
+  margin-bottom:28px;
+}
+.kicker{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:12px;
+  letter-spacing:3px;
+  text-transform:uppercase;
+  color:var(--gold);
+  margin:0 0 8px 0;
+}
+h1{
+  font-family:'Archivo Black',sans-serif;
+  font-size:clamp(28px,5vw,46px);
+  margin:0 0 4px 0;
+  letter-spacing:-0.5px;
+  line-height:1;
+}
+.subtitle{color:var(--chalk-dim);font-size:14px;margin:0;}
+
+.ticker{
+  margin-top:20px;
+  overflow-x:auto;
+  display:flex;
+  gap:10px;
+  padding-bottom:6px;
+}
+.ticker::-webkit-scrollbar{height:6px;}
+.ticker::-webkit-scrollbar-thumb{background:var(--card-border);border-radius:3px;}
+.ticker-item{
+  flex:0 0 auto;
+  background:var(--card);
+  border:1px solid var(--card-border);
+  border-radius:6px;
+  padding:8px 12px;
+  font-family:'IBM Plex Mono',monospace;
+  font-size:12px;
+  white-space:nowrap;
+  color:var(--chalk-dim);
+}
+.ticker-item b{color:var(--chalk);}
+.ticker-item .score{color:var(--gold);font-weight:700;}
+.ticker-empty{color:var(--chalk-dim);font-size:13px;font-family:'IBM Plex Mono',monospace;padding:8px 0;}
+
+/* ---- Section headers ---- */
+.section-title{
+  font-family:'Archivo Black',sans-serif;
+  font-size:15px;
+  letter-spacing:1px;
+  text-transform:uppercase;
+  color:var(--chalk);
+  margin:0 0 14px 0;
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.section-title::before{
+  content:"";
+  width:4px;height:16px;
+  background:var(--gold);
+  display:inline-block;
+}
+
+section{margin-bottom:42px;}
+
+/* ---- Points rules config ---- */
+.rules{
+  display:flex;
+  gap:14px;
+  flex-wrap:wrap;
+  background:var(--card);
+  border:1px solid var(--card-border);
+  border-radius:10px;
+  padding:16px 18px;
+}
+.rule{display:flex;flex-direction:column;gap:6px;min-width:110px;}
+.rule label{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--chalk-dim);font-family:'IBM Plex Mono',monospace;}
+.rule input{
+  background:var(--pitch-dark);
+  border:1px solid var(--card-border);
+  color:var(--gold);
+  font-family:'IBM Plex Mono',monospace;
+  font-weight:700;
+  font-size:18px;
+  padding:8px 10px;
+  border-radius:6px;
+  width:100%;
+}
+.rule input:focus{outline:2px solid var(--gold);outline-offset:1px;}
+
+/* ---- Table ---- */
+.table-scroll{overflow-x:auto;border-radius:10px;border:1px solid var(--card-border);}
+table{width:100%;border-collapse:collapse;min-width:720px;}
+thead th{
+  background:var(--pitch-dark);
+  color:var(--chalk-dim);
+  font-family:'IBM Plex Mono',monospace;
+  font-size:11px;
+  text-transform:uppercase;
+  letter-spacing:1px;
+  padding:12px 10px;
+  text-align:center;
+  border-bottom:2px solid var(--card-border);
+}
+thead th:nth-child(2){text-align:left;}
+tbody td{
+  padding:11px 10px;
+  text-align:center;
+  font-family:'IBM Plex Mono',monospace;
+  font-size:14px;
+  border-bottom:1px solid var(--card-border);
+  color:var(--chalk);
+}
+tbody tr{background:var(--card);}
+tbody tr:hover{background:#123c26;}
+tbody td:nth-child(2){text-align:left;font-family:'Inter',sans-serif;font-weight:600;font-size:14px;}
+.pos-badge{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:24px;height:24px;border-radius:5px;
+  background:var(--pitch-dark);color:var(--chalk-dim);
+  font-size:12px;font-weight:700;
+}
+tr.zone-top .pos-badge{background:var(--gold);color:var(--pitch-dark);}
+tr.zone-bottom .pos-badge{background:var(--red);color:var(--chalk);}
+.team-cell{display:flex;align-items:center;gap:10px;}
+.swatch{width:10px;height:22px;border-radius:2px;flex:0 0 auto;}
+.pts{color:var(--gold);font-weight:700;font-size:15px;}
+.gd-pos{color:#7FD99A;}
+.gd-neg{color:var(--red);}
+.remove-btn{
+  background:none;border:none;color:var(--chalk-dim);cursor:pointer;
+  font-size:16px;line-height:1;padding:2px 6px;border-radius:4px;
+}
+.remove-btn:hover{color:var(--red);background:rgba(224,72,62,0.12);}
+.empty-row td{color:var(--chalk-dim);font-style:italic;font-family:'Inter',sans-serif;}
+
+.legend{display:flex;gap:18px;margin-top:10px;font-size:12px;color:var(--chalk-dim);flex-wrap:wrap;}
+.legend span{display:inline-flex;align-items:center;gap:6px;}
+.legend i{width:10px;height:10px;border-radius:2px;display:inline-block;}
+
+/* ---- Forms ---- */
+.card-box{
+  background:var(--card);
+  border:1px solid var(--card-border);
+  border-radius:10px;
+  padding:20px;
+}
+.form-row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;}
+.field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:140px;}
+.field label{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--chalk-dim);font-family:'IBM Plex Mono',monospace;}
+.field input,.field select{
+  background:var(--pitch-dark);
+  border:1px solid var(--card-border);
+  color:var(--chalk);
+  padding:10px 12px;
+  border-radius:6px;
+  font-size:14px;
+  font-family:'Inter',sans-serif;
+}
+.field input:focus,.field select:focus{outline:2px solid var(--gold);outline-offset:1px;}
+.score-field{max-width:70px;}
+.score-field input{text-align:center;font-family:'IBM Plex Mono',monospace;font-weight:700;}
+.vs{color:var(--gold);font-family:'Archivo Black',sans-serif;padding:0 4px 10px 4px;font-size:13px;}
+
+button.primary{
+  background:var(--gold);
+  color:var(--pitch-dark);
+  border:none;
+  font-family:'Archivo Black',sans-serif;
+  font-size:13px;
+  letter-spacing:0.5px;
+  text-transform:uppercase;
+  padding:11px 20px;
+  border-radius:6px;
+  cursor:pointer;
+  transition:transform 0.12s ease, box-shadow 0.12s ease;
+}
+button.primary:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(245,197,24,0.25);}
+button.primary:active{transform:translateY(0);}
+button.primary:disabled{opacity:0.4;cursor:not-allowed;transform:none;box-shadow:none;}
+button.secondary{
+  background:transparent;
+  border:1px solid var(--card-border);
+  color:var(--chalk-dim);
+  font-family:'Inter',sans-serif;
+  font-size:13px;
+  padding:10px 16px;
+  border-radius:6px;
+  cursor:pointer;
+}
+button.secondary:hover{border-color:var(--gold);color:var(--gold);}
+
+.fixtures-list{display:flex;flex-direction:column;gap:8px;margin-top:16px;}
+.fixture{
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--pitch-dark);
+  border:1px solid var(--card-border);
+  border-radius:8px;
+  padding:10px 14px;
+  font-size:13px;
+}
+.fixture .fx-teams{display:flex;align-items:center;gap:10px;font-family:'IBM Plex Mono',monospace;}
+.fixture .fx-teams .fx-score{color:var(--gold);font-weight:700;font-size:15px;}
+.fixture .fx-teams .fx-name{color:var(--chalk);}
+.fixture .fx-result{
+  font-size:10px;text-transform:uppercase;letter-spacing:1px;
+  padding:3px 8px;border-radius:4px;font-family:'IBM Plex Mono',monospace;
+}
+.res-win{background:rgba(127,217,154,0.15);color:#7FD99A;}
+.res-draw{background:rgba(143,163,150,0.2);color:var(--chalk-dim);}
+
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:24px;}
+@media (max-width:760px){.two-col{grid-template-columns:1fr;}}
+
+.helper-text{font-size:12px;color:var(--chalk-dim);margin-top:10px;line-height:1.5;}
+.toast{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+  background:var(--gold);color:var(--pitch-dark);
+  font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:13px;
+  padding:10px 18px;border-radius:8px;
+  opacity:0;pointer-events:none;transition:opacity 0.25s ease, transform 0.25s ease;
+  z-index:50;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(-6px);}
+
+::selection{background:var(--gold);color:var(--pitch-dark);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <p class="kicker">FC26 &middot; Club Tournament</p>
+    <h1 id="leagueTitle">The League</h1>
+    <p class="subtitle">Add your clubs, log results, and the table sorts itself &mdash; points, goal difference, the lot.</p>
+    <div class="ticker" id="ticker"></div>
+  </header>
+
+  <section>
+    <h2 class="section-title">Points System</h2>
+    <div class="rules">
+      <div class="rule">
+        <label for="ptsWin">Win</label>
+        <input type="number" id="ptsWin" value="3" min="0">
+      </div>
+      <div class="rule">
+        <label for="ptsDraw">Draw</label>
+        <input type="number" id="ptsDraw" value="1" min="0">
+      </div>
+      <div class="rule">
+        <label for="ptsLoss">Loss</label>
+        <input type="number" id="ptsLoss" value="0" min="0">
+      </div>
+    </div>
+    <p class="helper-text">Change these any time &mdash; every result on the table recalculates instantly.</p>
+  </section>
+
+  <section>
+    <h2 class="section-title">Table</h2>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Club</th>
+            <th>P</th>
+            <th>W</th>
+            <th>D</th>
+            <th>L</th>
+            <th>GF</th>
+            <th>GA</th>
+            <th>GD</th>
+            <th>Pts</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--gold)"></i> Top of table</span>
+      <span><i style="background:var(--red)"></i> Bottom of table</span>
+    </div>
+  </section>
+
+  <div class="two-col">
+    <section>
+      <h2 class="section-title">Add a Club</h2>
+      <div class="card-box">
+        <div class="form-row">
+          <div class="field" style="flex:2;">
+            <label for="newTeamName">Club name</label>
+            <input type="text" id="newTeamName" placeholder="e.g. Real Johor FC" maxlength="30">
+          </div>
+          <div class="field" style="flex:0 0 90px;">
+            <label for="newTeamColor">Colour</label>
+            <input type="color" id="newTeamColor" value="#F5C518" style="height:42px;padding:4px;">
+          </div>
+          <button class="primary" id="addTeamBtn">Add Club</button>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="section-title">Log a Result</h2>
+      <div class="card-box">
+        <div class="form-row">
+          <div class="field">
+            <label for="homeTeam">Home</label>
+            <select id="homeTeam"></select>
+          </div>
+          <div class="field score-field">
+            <label for="homeScore">Score</label>
+            <input type="number" id="homeScore" min="0" value="0">
+          </div>
+          <div class="vs">VS</div>
+          <div class="field score-field">
+            <label for="awayScore">Score</label>
+            <input type="number" id="awayScore" min="0" value="0">
+          </div>
+          <div class="field">
+            <label for="awayTeam">Away</label>
+            <select id="awayTeam"></select>
+          </div>
+        </div>
+        <div style="margin-top:14px;">
+          <button class="primary" id="addResultBtn">Add Result</button>
+        </div>
+        <p class="helper-text">Need at least 2 clubs on the table before you can log a match.</p>
+      </div>
+    </section>
+  </div>
+
+  <section>
+    <h2 class="section-title">Results Log</h2>
+    <div class="card-box">
+      <div class="fixtures-list" id="fixturesList"></div>
+      <div style="margin-top:16px;">
+        <button class="secondary" id="clearAllBtn">Reset tournament</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORE_KEY = 'fc26_league_state_v1';
+let state = { teams: [], results: [], rules: { win: 3, draw: 1, loss: 0 } };
+
+function uid(){ return Math.random().toString(36).slice(2,9); }
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._h);
+  showToast._h = setTimeout(()=>t.classList.remove('show'), 1600);
+}
+
+async function saveState(){
+  try{
+    await window.storage.set(STORE_KEY, JSON.stringify(state), false);
+  }catch(e){ console.error('Save failed', e); showToast('Could not save'); }
+}
+
+async function loadState(){
+  try{
+    const res = await window.storage.get(STORE_KEY, false);
+    if(res && res.value){
+      const parsed = JSON.parse(res.value);
+      state = Object.assign({teams:[],results:[],rules:{win:3,draw:1,loss:0}}, parsed);
+    }
+  }catch(e){
+    // no existing data yet, that's fine
+  }
+}
+
+function computeTable(){
+  const rows = state.teams.map(team => ({
+    id: team.id, name: team.name, color: team.color,
+    p:0, w:0, d:0, l:0, gf:0, ga:0
+  }));
+  const byId = Object.fromEntries(rows.map(r => [r.id, r]));
+
+  state.results.forEach(m => {
+    const h = byId[m.homeId], a = byId[m.awayId];
+    if(!h || !a) return;
+    h.p++; a.p++;
+    h.gf += m.homeScore; h.ga += m.awayScore;
+    a.gf += m.awayScore; a.ga += m.homeScore;
+    if(m.homeScore > m.awayScore){ h.w++; a.l++; }
+    else if(m.homeScore < m.awayScore){ a.w++; h.l++; }
+    else { h.d++; a.d++; }
+  });
+
+  rows.forEach(r => {
+    r.gd = r.gf - r.ga;
+    r.pts = r.w*state.rules.win + r.d*state.rules.draw + r.l*state.rules.loss;
+  });
+
+  rows.sort((x,y) => y.pts - x.pts || y.gd - x.gd || y.gf - x.gf || x.name.localeCompare(y.name));
+  return rows;
+}
+
+function renderTable(){
+  const rows = computeTable();
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = '';
+
+  if(rows.length === 0){
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="11">No clubs yet &mdash; add your first club below to start the table.</td></tr>';
+    return;
+  }
+
+  rows.forEach((r, i) => {
+    const tr = document.createElement('tr');
+    if(i === 0 && rows.length > 1) tr.classList.add('zone-top');
+    if(i === rows.length - 1 && rows.length > 1) tr.classList.add('zone-bottom');
+    const gdClass = r.gd > 0 ? 'gd-pos' : (r.gd < 0 ? 'gd-neg' : '');
+    const gdText = r.gd > 0 ? '+'+r.gd : r.gd;
+    tr.innerHTML = `
+      <td><span class="pos-badge">${i+1}</span></td>
+      <td><div class="team-cell"><span class="swatch" style="background:${r.color}"></span>${escapeHtml(r.name)}</div></td>
+      <td>${r.p}</td>
+      <td>${r.w}</td>
+      <td>${r.d}</td>
+      <td>${r.l}</td>
+      <td>${r.gf}</td>
+      <td>${r.ga}</td>
+      <td class="${gdClass}">${gdText}</td>
+      <td class="pts">${r.pts}</td>
+      <td><button class="remove-btn" title="Remove club" data-team="${r.id}">&times;</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  tbody.querySelectorAll('.remove-btn').forEach(btn => {
+    btn.addEventListener('click', () => removeTeam(btn.dataset.team));
+  });
+}
+
+function renderSelects(){
+  const homeSel = document.getElementById('homeTeam');
+  const awaySel = document.getElementById('awayTeam');
+  const opts = state.teams.map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
+  homeSel.innerHTML = opts;
+  awaySel.innerHTML = opts;
+  if(state.teams.length > 1) awaySel.selectedIndex = 1;
+
+  const addResultBtn = document.getElementById('addResultBtn');
+  addResultBtn.disabled = state.teams.length < 2;
+}
+
+function renderTicker(){
+  const ticker = document.getElementById('ticker');
+  if(state.results.length === 0){
+    ticker.innerHTML = '<div class="ticker-empty">No matches logged yet &mdash; log your first result to see it here.</div>';
+    return;
+  }
+  const byId = Object.fromEntries(state.teams.map(t => [t.id, t]));
+  const recent = state.results.slice(-8).reverse();
+  ticker.innerHTML = recent.map(m => {
+    const h = byId[m.homeId], a = byId[m.awayId];
+    if(!h || !a) return '';
+    return `<div class="ticker-item"><b>${escapeHtml(h.name)}</b> <span class="score">${m.homeScore}-${m.awayScore}</span> <b>${escapeHtml(a.name)}</b></div>`;
+  }).join('');
+}
+
+function renderFixtures(){
+  const list = document.getElementById('fixturesList');
+  if(state.results.length === 0){
+    list.innerHTML = '<p class="helper-text">No results logged yet.</p>';
+    return;
+  }
+  const byId = Object.fromEntries(state.teams.map(t => [t.id, t]));
+  const items = state.results.slice().reverse().map(m => {
+    const h = byId[m.homeId], a = byId[m.awayId];
+    if(!h || !a) return '';
+    let resultClass = 'res-draw', resultLabel = 'Draw';
+    if(m.homeScore > m.awayScore){ resultClass='res-win'; resultLabel = h.name + ' win'; }
+    else if(m.awayScore > m.homeScore){ resultClass='res-win'; resultLabel = a.name + ' win'; }
+    return `
+      <div class="fixture">
+        <div class="fx-teams">
+          <span class="fx-name">${escapeHtml(h.name)}</span>
+          <span class="fx-score">${m.homeScore} &ndash; ${m.awayScore}</span>
+          <span class="fx-name">${escapeHtml(a.name)}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="fx-result ${resultClass}">${escapeHtml(resultLabel)}</span>
+          <button class="remove-btn" title="Remove result" data-result="${m.id}">&times;</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+  list.innerHTML = items;
+  list.querySelectorAll('.remove-btn').forEach(btn => {
+    btn.addEventListener('click', () => removeResult(btn.dataset.result));
+  });
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function renderAll(){
+  renderTable();
+  renderSelects();
+  renderTicker();
+  renderFixtures();
+}
+
+async function addTeam(){
+  const nameInput = document.getElementById('newTeamName');
+  const colorInput = document.getElementById('newTeamColor');
+  const name = nameInput.value.trim();
+  if(!name){ showToast('Give the club a name'); return; }
+  if(state.teams.some(t => t.name.toLowerCase() === name.toLowerCase())){
+    showToast('That club is already in'); return;
+  }
+  state.teams.push({ id: uid(), name, color: colorInput.value });
+  nameInput.value = '';
+  renderAll();
+  await saveState();
+  showToast('Club added');
+}
+
+async function removeTeam(teamId){
+  state.teams = state.teams.filter(t => t.id !== teamId);
+  state.results = state.results.filter(m => m.homeId !== teamId && m.awayId !== teamId);
+  renderAll();
+  await saveState();
+}
+
+async function addResult(){
+  const homeId = document.getElementById('homeTeam').value;
+  const awayId = document.getElementById('awayTeam').value;
+  const homeScore = parseInt(document.getElementById('homeScore').value, 10);
+  const awayScore = parseInt(document.getElementById('awayScore').value, 10);
+
+  if(!homeId || !awayId){ showToast('Add clubs first'); return; }
+  if(homeId === awayId){ showToast('Pick two different clubs'); return; }
+  if(isNaN(homeScore) || isNaN(awayScore) || homeScore < 0 || awayScore < 0){
+    showToast('Enter valid scores'); return;
+  }
+
+  state.results.push({ id: uid(), homeId, awayId, homeScore, awayScore });
+  document.getElementById('homeScore').value = 0;
+  document.getElementById('awayScore').value = 0;
+  renderAll();
+  await saveState();
+  showToast('Result added');
+}
+
+async function removeResult(resultId){
+  state.results = state.results.filter(m => m.id !== resultId);
+  renderAll();
+  await saveState();
+}
+
+async function clearAll(){
+  if(!confirm('Reset the whole tournament? This clears all clubs and results.')) return;
+  state = { teams: [], results: [], rules: { ...state.rules } };
+  renderAll();
+  await saveState();
+  showToast('Tournament reset');
+}
+
+function bindRuleInputs(){
+  ['ptsWin','ptsDraw','ptsLoss'].forEach((id, idx) => {
+    const key = ['win','draw','loss'][idx];
+    const el = document.getElementById(id);
+    el.value = state.rules[key];
+    el.addEventListener('input', async () => {
+      const v = parseInt(el.value, 10);
+      state.rules[key] = isNaN(v) ? 0 : v;
+      renderTable();
+      await saveState();
+    });
+  });
+}
+
+document.getElementById('addTeamBtn').addEventListener('click', addTeam);
+document.getElementById('newTeamName').addEventListener('keydown', e => { if(e.key === 'Enter') addTeam(); });
+document.getElementById('addResultBtn').addEventListener('click', addResult);
+document.getElementById('clearAllBtn').addEventListener('click', clearAll);
+
+(async function init(){
+  await loadState();
+  bindRuleInputs();
+  renderAll();
+})();
+</script>
+</body>
+</html>
